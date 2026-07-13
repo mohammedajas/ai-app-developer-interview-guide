@@ -51,7 +51,7 @@ Legacy environments or constrained proxies; prefer SSE/WebSockets for new LLM UI
 ## 3. Server-Sent Events (SSE)
 
 ### 1. What is it?
-Standardized HTTP streaming of discrete events from server to client (`text/event-stream`).
+Standardized HTTP streaming of discrete events from server to client (`text/event-stream` — the content type browsers expect for SSE).
 
 ### 2. Why was it created?
 Official browser-friendly server push simpler than WebSockets for one-way streams.
@@ -60,7 +60,7 @@ Official browser-friendly server push simpler than WebSockets for one-way stream
 Efficient token/event delivery over HTTP.
 
 ### 4. How does it work internally?
-Long-lived response; events separated by blank lines; auto-reconnect in browsers (`EventSource`); mobile uses URLSession streaming.
+Long-lived response; events separated by blank lines; auto-reconnect in browsers (`EventSource` — the built-in JS API for SSE); mobile uses URLSession streaming.
 
 ### 5. Limitations
 Unidirectional; HTTP/1.1 connection limits; some CDNs buffer unless configured; binary awkward.
@@ -73,7 +73,7 @@ Default for LLM token streaming to web/mobile via your backend.
 ## 4. WebSockets
 
 ### 1. What is it?
-Full-duplex persistent connection for continuous bidirectional messages.
+Full-duplex persistent connection (both sides send anytime) for continuous bidirectional messages.
 
 ### 2. Why was it created?
 Interactive apps needed low-overhead messaging both ways.
@@ -85,10 +85,10 @@ Cancel, typing, presence, and tokens on one channel.
 HTTP upgrade → framed messages → app protocol; heartbeats detect dead peers.
 
 ### 5. Limitations
-Infra complexity; sticky LB; firewalls; reconnect state machines.
+Infra complexity; sticky LB (load balancer keeps you on one server); firewalls; reconnect state machines.
 
 ### 6. When to use it?
-Collaborative editors, multiplayer, voice agent control channels, heavy duplex needs.
+Collaborative editors, multiplayer, voice agent control channels, heavy duplex needs (lots of two-way traffic).
 
 ---
 
@@ -117,7 +117,7 @@ Consumer chat and copilots — expected by default now.
 ## 6. Backpressure
 
 ### 1. What is it?
-Slowing producers when consumers can’t keep up (client/UI/network slower than token rate).
+Slowing producers when consumers can’t keep up (client/UI/network slower than token rate) — like telling a firehose to ease up so the bucket doesn’t overflow.
 
 ### 2. Why was it created?
 Unbounded buffers blow memory and hide real throughput limits.
@@ -126,7 +126,7 @@ Unbounded buffers blow memory and hide real throughput limits.
 Server OOM or huge queues when mobile UI stalls.
 
 ### 4. How does it work internally?
-TCP windowing helps; app-level: bounded buffers, drop/coalesce UI updates, pause reading upstream when buffer full.
+TCP windowing helps; app-level: bounded buffers, drop/coalesce UI updates, pause reading upstream when buffer full (apply backpressure so memory doesn’t explode).
 
 ### 5. Limitations
 Hard across multiple hops; naive drop loses data; must define policy.
@@ -145,13 +145,13 @@ States of a realtime connection: connect, authenticate, active, idle timeout, re
 Mobile networks drop constantly; apps need resilient session semantics.
 
 ### 3. What problem does it solve?
-Half-open connections, duplicate streams, and orphaned LLM calls costing money.
+Half-open connections (one side thinks it’s connected, the other doesn’t), duplicate streams, and orphaned LLM calls costing money.
 
 ### 4. How does it work internally?
 On start: auth + run ID; on disconnect: cancel upstream generation; on reconnect: resume or show partial; heartbeats; explicit client cancel.
 
 ### 5. Limitations
-Resume of token streams is nontrivial; exactly-once hard; must idempotently finalize messages in DB.
+Resume of token streams is nontrivial; exactly-once hard; must idempotently finalize messages in DB (safe if finalize runs twice — same end state).
 
 ### 6. When to use it?
 Always design cancel-on-dismiss and finalize-on-complete for chat streams.

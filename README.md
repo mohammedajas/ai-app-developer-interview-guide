@@ -15,6 +15,8 @@ Every topic uses this structure:
 5. **Limitations** — Flaws, blind spots, trade-offs
 6. **When to use it?** — Practical, real-world examples
 
+Technical terms include short plain-English hints in parentheses (e.g. *idempotent — safe to retry*) so you can keep reading without a separate glossary.
+
 ## Roadmap
 
 | Phase | Modules | Focus |

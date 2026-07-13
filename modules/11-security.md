@@ -38,7 +38,7 @@ Stop sharing passwords with every app; enable revocable scoped access.
 Safe “Login with Apple/Google” and agent access to user Gmail/Calendar with consent.
 
 ### 4. How does it work internally?
-Authorization code + PKCE (mobile) → tokens → refresh → call APIs with least scopes.
+Authorization code + PKCE (Proof Key for Code Exchange — stops stolen auth codes on mobile) → tokens → refresh → call APIs with least scopes.
 
 ### 5. Limitations
 Misconfigured redirect URIs; confused deputy; over-broad scopes.
@@ -54,7 +54,7 @@ User identity and third-party tool access for agents.
 Signed tokens carrying user claims for stateless API auth.
 
 ### 2. Why was it created?
-Scale auth across services without session sticky affinity.
+Scale auth across services without session sticky affinity (without forcing every request to hit the same server).
 
 ### 3. What problem does it solve?
 Portable proof of authentication for mobile/web clients.
@@ -95,7 +95,7 @@ Everywhere — no exceptions for AI APIs carrying user content.
 ## 5. Encryption Basics
 
 ### 1. What is it?
-**In transit** (TLS) and **at rest** (disk/DB/KMS) transforming data so only key holders can read it.
+**In transit** (TLS — encryption on the wire) and **at rest** (disk/DB/KMS — Key Management Service that stores encryption keys) transforming data so only key holders can read it.
 
 ### 2. Why was it created?
 Stolen disks and sniffed networks otherwise expose everything.
@@ -104,13 +104,13 @@ Stolen disks and sniffed networks otherwise expose everything.
 Confidentiality of chats, docs, and embeddings metadata.
 
 ### 4. How does it work internally?
-Symmetric keys for bulk data; KMS/HSM protects keys; field-level encryption for highly sensitive columns.
+Symmetric keys for bulk data; KMS/HSM (Hardware Security Module — tamper-resistant box for keys) protects keys; field-level encryption for highly sensitive columns.
 
 ### 5. Limitations
 Key management is the hard part; encrypted data still needs access control; search on encrypted fields is limited.
 
 ### 6. When to use it?
-Store chat histories and documents encrypted at rest; use provider zero-retention modes when required.
+Store chat histories and documents encrypted at rest; use provider zero-retention modes when required (provider promises not to keep your prompts/responses).
 
 ---
 
@@ -170,7 +170,7 @@ Chats casually contain emails, phone numbers, IDs, health data.
 Accidental exposure in logs, vendor payloads, or analytics.
 
 ### 4. How does it work internally?
-Minimize collection; redact before log; tokenize PII; access-controlled stores; DLP scanners on egress.
+Minimize collection; redact before log; tokenize PII; access-controlled stores; DLP scanners on egress (Data Loss Prevention — catch sensitive data leaving the system).
 
 ### 5. Limitations
 Detectors miss edge cases; over-redaction hurts UX; multilingual hard.
@@ -195,7 +195,7 @@ Oversized prompts, path traversal in tools, SQL injection in agent-built queries
 Validate at API edge; schema-validate tool args; parameterize DB queries; limit upload types/sizes.
 
 ### 5. Limitations
-Doesn’t stop semantic prompt injection alone; must combine with authz.
+Doesn’t stop semantic prompt injection alone; must combine with authz (authorization checks on every sensitive action).
 
 ### 6. When to use it?
 Every endpoint and every tool gateway.

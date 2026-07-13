@@ -16,7 +16,7 @@ ChatGPT-like UX became the default AI interface; teams needed a reference archit
 Turning a model API into a multi-user product with memory, safety, and billing.
 
 ### 4. How does it work internally?
-Client sends message → authz → load history/summary → call LLM (stream) → persist messages → moderate → meter tokens.
+Client sends message → authz (authorization check — is this user allowed?) → load history/summary → call LLM (stream) → persist messages → moderate → meter tokens.
 
 ### 5. Limitations
 History growth, cost, provider outages, abuse; must design truncation and fallbacks.
@@ -38,10 +38,10 @@ Keyword search wasn’t enough for natural-language enterprise search.
 Finding the right doc/chunk fast and securely across large corpora.
 
 ### 4. How does it work internally?
-Ingest pipeline → chunk/embed → vector+lexical indexes → query service with ACL filters → optional answer generation layer.
+Ingest pipeline → chunk/embed → vector+lexical indexes → query service with ACL filters (Access Control List — only return docs the user may see) → optional answer generation layer.
 
 ### 5. Limitations
-Freshness lag, ACL bugs, eval difficulty, cost of re-embedding.
+Freshness lag, ACL bugs (wrong permissions → data leak or empty results), eval difficulty, cost of re-embedding.
 
 ### 6. When to use it?
 “Design Google for company docs” / “AI help center search.”
@@ -60,7 +60,7 @@ Agents need more than a single HTTP handler — long-running, side-effectful wor
 Reliable automation with audits and human approvals.
 
 ### 4. How does it work internally?
-API starts run → worker loop → tool calls via gateway (authz, timeouts) → persist events → notify client → terminate with caps.
+API starts run → worker loop → tool calls via gateway (authz, timeouts) → persist events → notify client → terminate with caps (max steps / max time).
 
 ### 5. Limitations
 Complexity; partial failures; harder SLAs than simple chat.
@@ -104,7 +104,7 @@ Vertical scaling hits hardware ceilings; cloud makes many small instances easy.
 More concurrent chat streams and embed jobs.
 
 ### 4. How does it work internally?
-Stateless services replicate; shared Redis/DB; sticky sessions only if required (prefer avoid).
+Stateless services replicate; shared Redis/DB; sticky sessions (pin a user to one server) only if required (prefer avoid).
 
 ### 5. Limitations
 Shared DB becomes bottleneck; distributed complexity; session affinity issues with WebSockets.
@@ -123,10 +123,10 @@ A proxy distributing traffic across healthy instances (L4/L7).
 Clients shouldn’t hardcode one server; need health checks and TLS termination.
 
 ### 3. What problem does it solve?
-Even load and failover across app instances.
+Even load and failover (automatically route traffic away from unhealthy instances) across app instances.
 
 ### 4. How does it work internally?
-DNS → LB → least-conn/round-robin → instance; health checks remove bad nodes; may buffer — watch streaming.
+DNS → LB → least-conn/round-robin → instance; health checks remove bad nodes; may buffer — watch streaming (buffers can delay SSE token delivery).
 
 ### 5. Limitations
 Misconfigured idle timeouts kill SSE; WebSockets need special support.
@@ -148,10 +148,10 @@ LLM calls dominate cost/latency budgets.
 Repeated identical work under load.
 
 ### 4. How does it work internally?
-Edge/CDN for static; Redis for hot keys; semantic cache (similar prompts) carefully for non-personalized queries.
+Edge/CDN for static; Redis for hot keys; semantic cache (reuse answers for *similar* prompts, not only exact matches) carefully for non-personalized queries.
 
 ### 5. Limitations
-Stale answers; privacy; semantic cache false hits.
+Stale answers; privacy; semantic cache false hits (wrong answer reused because prompts “looked” similar).
 
 ### 6. When to use it?
 FAQ bots, repeated doc embeddings, tool result memoization.
@@ -167,13 +167,13 @@ Message queues/streams (SQS, Pub/Sub, Kafka, Redis streams) decoupling producers
 Synchronous request paths can’t absorb spikes or long jobs (re-embed 1M docs).
 
 ### 3. What problem does it solve?
-Backpressure, retries, and async fan-out for ingest and agent runs.
+Backpressure (slow producers when consumers can’t keep up), retries, and async fan-out for ingest and agent runs.
 
 ### 4. How does it work internally?
-Producer enqueues job → workers pull → process → ack; dead-letter queues for poison messages.
+Producer enqueues job → workers pull → process → ack (acknowledge success); dead-letter queues for poison messages (jobs that keep failing get parked for inspection).
 
 ### 5. Limitations
-At-least-once delivery ⇒ idempotency required; operational complexity.
+At-least-once delivery (a job might be delivered more than once) ⇒ idempotency required (safe to process twice without double side effects); operational complexity.
 
 ### 6. When to use it?
 Document ingest, batch embeddings, long agent workflows, offline evaluations.
@@ -236,7 +236,7 @@ Classic monitoring missed “answers got worse after prompt change.”
 End-to-end visibility from user action to model/tools.
 
 ### 4. How does it work internally?
-OpenTelemetry traces spanning client→API→LLM; prompt/version tags; quality eval jobs.
+OpenTelemetry traces (standard distributed tracing — follow one request across services) spanning client→API→LLM; prompt/version tags; quality eval jobs.
 
 ### 5. Limitations
 Tooling cost; privacy; noisy traces.
@@ -258,7 +258,7 @@ AI COGS can dominate SaaS margins.
 Unbounded frontier-model usage.
 
 ### 4. How does it work internally?
-Cascade models; cache; shorter contexts; cheaper embeddings; batch offline; per-tenant budgets.
+Cascade models (cheap first, expensive if needed); cache; shorter contexts; cheaper embeddings; batch offline; per-tenant budgets.
 
 ### 5. Limitations
 Complexity vs savings; quality regressions.
@@ -271,7 +271,7 @@ Always include a cost paragraph in AI system designs.
 ## 13. Rate Limiting
 
 ### 1. What is it?
-Protecting your API and respecting provider quotas with token buckets / sliding windows per user/tenant.
+Protecting your API and respecting provider quotas with token buckets / sliding windows (algorithms that allow bursts but cap average rate) per user/tenant.
 
 ### 2. Why was it created?
 Abuse and accidental loops can bankrupt you overnight.
@@ -293,7 +293,7 @@ Any public AI endpoint.
 ## 14. Retry Strategies
 
 ### 1. What is it?
-Policies for re-attempting failed calls: exponential backoff, jitter, idempotency keys, capped attempts.
+Policies for re-attempting failed calls: exponential backoff (wait 1s, 2s, 4s…), jitter (add a little randomness so retries don’t sync up), idempotency keys, capped attempts.
 
 ### 2. Why was it created?
 Transient 429/5xx are common with LLM providers.
@@ -302,10 +302,10 @@ Transient 429/5xx are common with LLM providers.
 Flaky networks causing user-visible failures.
 
 ### 4. How does it work internally?
-Retry only retryable errors; jittered backoff; don’t retry non-idempotent side effects without keys.
+Retry only retryable errors; jittered backoff; don’t retry non-idempotent side effects without keys (e.g. don’t charge twice).
 
 ### 5. Limitations
-Retry storms; amplifying outages; duplicate tool side effects.
+Retry storms (everyone retries at once and worsens the outage); amplifying outages; duplicate tool side effects.
 
 ### 6. When to use it?
 Provider calls and queue consumers — mention jitter in interviews.
@@ -315,7 +315,7 @@ Provider calls and queue consumers — mention jitter in interviews.
 ## 15. Fault Tolerance
 
 ### 1. What is it?
-Continuing to serve (possibly degraded) when parts fail: timeouts, circuit breakers, fallbacks, multi-provider.
+Continuing to serve (possibly degraded — reduced features/quality) when parts fail: timeouts, circuit breakers (stop calling a sick dependency for a cool-down), fallbacks, multi-provider.
 
 ### 2. Why was it created?
 Dependencies fail; AI products still need a story.

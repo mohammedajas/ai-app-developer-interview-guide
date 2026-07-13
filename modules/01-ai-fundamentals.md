@@ -23,20 +23,20 @@
 
 ### How does it work internally?
 - **AI**: Various approaches: rule-based systems, search algorithms, logic
-- **ML**: Algorithms learn patterns from training data (decision trees, SVM, regression)
-- **DL**: Multi-layered neural networks with neurons, weights, and activation functions
-- **Generative AI**: Models like GANs, VAEs, Transformers that learn data distributions
+- **ML**: Algorithms learn patterns from training data (decision trees, SVM — Support Vector Machine, a classic classifier — regression)
+- **DL**: Multi-layered neural networks with neurons, weights, and activation functions (math that decides how strongly a neuron “fires”)
+- **Generative AI**: Models like GANs, VAEs (other generative architectures), Transformers (the design used by most modern LLMs) that learn data distributions
 
 ### Limitations
 - **AI**: May lack common sense, context understanding
-- **ML**: Requires quality data, can overfit, interpretability issues
+- **ML**: Requires quality data, can overfit (memorize training examples instead of generalizing), interpretability issues
 - **DL**: Needs massive data and compute, "black box" nature
 - **Generative AI**: Can hallucinate, biased outputs, ethical concerns
 
 ### When to use it?
 - **AI**: Any automation or intelligent decision-making task
 - **ML**: When patterns exist in data but are too complex to code
-- **DL**: Large datasets with complex patterns (images, speech, NLP)
+- **DL**: Large datasets with complex patterns (images, speech, NLP — Natural Language Processing, computers handling text/speech)
 - **Generative AI**: Content creation, conversational AI, data synthesis
 
 ---
@@ -56,21 +56,21 @@ To create systems that can understand natural language context, perform diverse 
 - Human-computer interaction in natural language
 
 ### How does it work internally?
-1. **Architecture**: Transformer-based with attention mechanisms
+1. **Architecture**: Transformer-based with attention mechanisms (the model decides which other tokens matter most for each token)
 2. **Training**: 
-   - Pre-training on massive text corpora (billions of tokens)
+   - Pre-training on massive text corpora (huge text collections — billions of tokens)
    - Predicts next token given previous tokens
    - Learns statistical patterns, grammar, facts, reasoning
-3. **Inference**: Takes input text, processes through layers, generates probability distribution over vocabulary
-4. **Parameters**: Billions of weights encoding linguistic knowledge
+3. **Inference** (running the trained model to get an answer): Takes input text, processes through layers, generates probability distribution over vocabulary
+4. **Parameters** (the learned numbers inside the model): Billions of weights encoding linguistic knowledge
 
 ### Limitations
 - Hallucinations (generating false information)
-- No real-time knowledge (knowledge cutoff date)
+- No real-time knowledge (knowledge cutoff date — the model doesn’t know facts after its training date unless you connect tools/RAG)
 - Computationally expensive
 - Can exhibit biases from training data
 - No true understanding (pattern matching)
-- Context window limits
+- Context window limits (how much text it can see in one go)
 
 ### When to use it?
 - Chatbots and conversational interfaces
@@ -96,12 +96,12 @@ To convert text into numerical representations that neural networks can process 
 - Balancing between character and word-level processing
 
 ### How does it work internally?
-1. **Tokenization algorithms**: BPE (Byte Pair Encoding), WordPiece, SentencePiece
+1. **Tokenization algorithms**: BPE (Byte Pair Encoding — builds common subword pieces from data), WordPiece, SentencePiece
 2. **Process**:
    - Start with character-level tokens
    - Iteratively merge most frequent pairs
    - Build vocabulary of subword units
-3. **Encoding**: Text → Token IDs → Embeddings
+3. **Encoding**: Text → Token IDs → Embeddings (numeric vectors the model can math on)
 4. **Decoding**: Model output → Token IDs → Text
 
 ### Limitations
@@ -125,7 +125,7 @@ To convert text into numerical representations that neural networks can process 
 The maximum amount of text (in tokens) that an LLM can process at once, including both input and output. Example: GPT-4 has 8K, 32K, or 128K token windows.
 
 ### Why was it created?
-Due to computational and architectural constraints in transformer models - attention mechanism scales quadratically with sequence length.
+Due to computational and architectural constraints in transformer models - attention mechanism scales quadratically with sequence length (roughly: 2× longer text can need ~4× more attention work).
 
 ### What problem does it solve?
 - Defines how much information the model can "remember" in a conversation
@@ -133,15 +133,15 @@ Due to computational and architectural constraints in transformer models - atten
 - Manages computational resources
 
 ### How does it work internally?
-1. **Attention Mechanism**: Each token attends to all other tokens in the window
-2. **Positional Encoding**: Model needs to know token positions
+1. **Attention Mechanism**: Each token attends to all other tokens in the window (“looks at” related words)
+2. **Positional Encoding**: Model needs to know token positions (so “dog bites man” ≠ “man bites dog”)
 3. **Memory**: All tokens in window are kept in memory
-4. **Computational Cost**: O(n²) complexity where n = context length
-5. **Sliding Window**: Older tokens are dropped when limit is reached
+4. **Computational Cost**: O(n²) complexity where n = context length (cost grows with the square of length)
+5. **Sliding Window**: Older tokens are dropped when limit is reached (like forgetting the start of a long chat)
 
 ### Limitations
 - Longer contexts = exponentially more compute
-- Information at the beginning may be "forgotten" (lost in the middle problem)
+- Information at the beginning may be "forgotten" (lost in the middle problem — details in the middle of long context are often ignored)
 - Expensive to expand window size
 - Practical limits even with technical improvements
 
@@ -165,13 +165,13 @@ LLMs are sensitive to how questions are phrased. Prompt engineering emerged to r
 - Improves output quality and relevance
 - Reduces hallucinations
 - Achieves specific formatting or style
-- Enables complex reasoning without fine-tuning
+- Enables complex reasoning without fine-tuning (further training the model on your data)
 - Makes LLMs more predictable and controllable
 
 ### How does it work internally?
 1. **Techniques**:
-   - **Few-shot learning**: Provide examples in prompt
-   - **Chain-of-thought**: Ask model to show reasoning steps
+   - **Few-shot learning**: Provide a few worked examples in the prompt
+   - **Chain-of-thought**: Ask model to show reasoning steps (think step by step)
    - **Role prompting**: Assign persona ("You are an expert...")
    - **Instruction clarity**: Be specific and detailed
    - **Constraints**: Specify format, length, tone
@@ -226,7 +226,7 @@ To structure conversations and provide persistent instructions without the user 
 4. **Context**: All messages count toward context window
 
 ### Limitations
-- System prompts can be overridden by user (jailbreaking)
+- System prompts can be overridden by user (jailbreaking — tricking the model into ignoring its rules)
 - All consume context window
 - System prompts not universally supported
 - Balancing specificity vs flexibility is challenging
@@ -245,7 +245,7 @@ To structure conversations and provide persistent instructions without the user 
 ### What is it?
 **Sampling parameters** that control how LLMs generate text:
 - **Temperature** (0-2): Randomness/creativity level
-- **Top-p** (0-1): Nucleus sampling - cumulative probability threshold
+- **Top-p** (0-1): Nucleus sampling — only sample from the smallest set of likely tokens whose probabilities add up to *p* (cuts off the weird long tail)
 - **Max Tokens**: Maximum length of generated response
 
 ### Why was it created?
@@ -260,9 +260,9 @@ To give users control over the randomness-determinism tradeoff and output charac
 ### How does it work internally?
 
 **Temperature**:
-1. Model outputs logits (raw scores) for each token
-2. Apply temperature: `probability = softmax(logits / temperature)`
-3. Temperature = 0: Greedy (always pick highest probability)
+1. Model outputs logits (raw score numbers for each possible next token)
+2. Apply temperature: `probability = softmax(logits / temperature)` (softmax turns scores into probabilities that sum to 1)
+3. Temperature = 0: Greedy (always pick the single most likely next token)
 4. Temperature = 1: Normal distribution
 5. Temperature > 1: More random (flatter distribution)
 6. Temperature < 1: More focused (sharper distribution)
@@ -270,7 +270,7 @@ To give users control over the randomness-determinism tradeoff and output charac
 **Top-p**:
 1. Sort tokens by probability
 2. Keep only tokens whose cumulative probability ≤ p
-3. Renormalize and sample
+3. Renormalize (re-scale so probabilities sum to 1 again) and sample
 4. Dynamically adjusts vocabulary size
 
 **Max Tokens**:
@@ -339,7 +339,7 @@ It doesn't solve a problem - it IS a problem that needs to be mitigated.
 
 ### When to use it?
 **Mitigation strategies**:
-- Use RAG (Retrieval Augmented Generation)
+- Use RAG (Retrieval Augmented Generation — fetch relevant docs, then answer from them)
 - Lower temperature for factual tasks
 - Request citations/sources
 - Ask model to express uncertainty
@@ -390,15 +390,15 @@ It doesn't solve a problem - it IS a problem that needs to be mitigated.
 2. Continue training on specific dataset
 3. Adjust weights to specialize
 4. Types:
-   - Full fine-tuning: Update all parameters
-   - LoRA: Update low-rank matrices (efficient)
-   - Prompt tuning: Only tune prompt embeddings
+   - Full fine-tuning: Update all parameters (every weight in the model)
+   - LoRA: Update low-rank matrices (efficient — tweak small adapters instead of the whole model)
+   - Prompt tuning: Only tune prompt embeddings (learn soft prompt vectors, not the full model)
 
 **RAG**:
 1. User asks question
-2. Convert query to embedding
+2. Convert query to embedding (a numeric meaning-vector)
 3. Search vector database for relevant documents
-4. Retrieve top-k relevant chunks
+4. Retrieve top-k relevant chunks (the k most similar pieces of text)
 5. Insert retrieved context into prompt
 6. LLM generates response grounded in retrieved data
 
@@ -407,14 +407,14 @@ It doesn't solve a problem - it IS a problem that needs to be mitigated.
 **Fine-tuning**:
 - Expensive (compute, time, expertise)
 - Requires quality training data
-- Can cause catastrophic forgetting
+- Can cause catastrophic forgetting (the model loses some of what it knew before)
 - Static - needs retraining for updates
-- Risk of overfitting
+- Risk of overfitting (fits your examples too tightly and fails on new ones)
 - May not add factual knowledge effectively
 
 **RAG**:
 - Retrieval quality critical
-- Adds latency
+- Adds latency (extra time before the answer)
 - More complex infrastructure
 - Context window limitations
 - Requires good document chunking
@@ -450,7 +450,7 @@ It doesn't solve a problem - it IS a problem that needs to be mitigated.
 ## 10. Embeddings
 
 ### What is it?
-Dense vector representations of text (or other data) that capture semantic meaning in high-dimensional space. Similar meanings = similar vectors. Example: "king" and "monarch" have similar embeddings.
+Dense vector representations of text (or other data) that capture semantic meaning in high-dimensional space (a long list of numbers). Similar meanings = similar vectors. Example: "king" and "monarch" have similar embeddings.
 
 ### Why was it created?
 To represent text in a way that machines can mathematically compare and process, capturing semantic similarity beyond keyword matching.
@@ -460,13 +460,13 @@ To represent text in a way that machines can mathematically compare and process,
 - Efficient search beyond keyword matching
 - Clustering and classification
 - Feature representation for ML models
-- Dimensionality reduction from sparse to dense
+- Dimensionality reduction from sparse to dense (compress huge keyword features into a compact vector)
 
 ### How does it work internally?
 1. **Model**: Neural network (often transformer-based) trained on text
 2. **Training objectives**:
-   - Contrastive learning: Similar texts have similar embeddings
-   - Masked language modeling
+   - Contrastive learning: Train so similar texts end up with similar embeddings
+   - Masked language modeling (hide words and predict them)
    - Sentence pair prediction
 3. **Generation**: Text → Model → Fixed-length vector (e.g., 768 or 1536 dimensions)
 4. **Properties**:
@@ -474,9 +474,9 @@ To represent text in a way that machines can mathematically compare and process,
    - Arithmetic operations can be meaningful (king - man + woman ≈ queen)
 
 **Similarity Measurement**:
-- Cosine similarity (most common)
-- Euclidean distance
-- Dot product
+- Cosine similarity (most common — compare the *angle* between vectors, not just length)
+- Euclidean distance (straight-line distance between two points)
+- Dot product (multiply matching dimensions and add — related to cosine if vectors are normalized)
 
 ### Limitations
 - Black box - hard to interpret dimensions
@@ -524,7 +524,7 @@ Traditional keyword search fails when users use different terminology, synonyms,
    - Convert user query to embedding
    - Calculate similarity with all document embeddings
    - Retrieve top-k most similar documents
-   - Optionally: Re-rank results with more sophisticated model
+   - Optionally: Re-rank results with a more careful second-pass model (reorder by true relevance)
 
 3. **Similarity**: Usually cosine similarity between query and document embeddings
 
@@ -557,7 +557,7 @@ Query → Embedding Model → Query Vector
 - When synonyms and paraphrases are common
 - Large document collections
 
-**Combine with keyword search** for best results (hybrid search).
+**Combine with keyword search** for best results (hybrid search — keywords + meaning together).
 
 ---
 
@@ -570,12 +570,12 @@ A specialized database designed to store, index, and efficiently search high-dim
 Traditional databases can't efficiently handle similarity searches in high-dimensional spaces (100s-1000s of dimensions). Vector DBs solve this with specialized indexing.
 
 ### What problem does it solve?
-- Fast similarity search at scale (millions/billions of vectors)
-- Efficient nearest neighbor search
-- Manage vector data lifecycle (CRUD operations)
+- Fast similarity search at scale (millions/billions of vectors — “find nearest neighbors”)
+- Efficient nearest neighbor search (find vectors closest to the query)
+- Manage vector data lifecycle (CRUD — Create, Read, Update, Delete)
 - Filter vectors with metadata
 - Scale horizontally
-- Reduce search latency from O(n) to O(log n) or better
+- Reduce search latency from O(n) to O(log n) or better (from checking everything to a much faster lookup)
 
 ### How does it work internally?
 
@@ -585,17 +585,17 @@ Traditional databases can't efficiently handle similarity searches in high-dimen
 3. **Query Engine**: Similarity search algorithms
 
 **Indexing Methods**:
-- **HNSW** (Hierarchical Navigable Small World): Graph-based, fast, accurate
-- **IVF** (Inverted File Index): Clustering-based
-- **LSH** (Locality Sensitive Hashing): Hash similar vectors to same buckets
-- **Product Quantization**: Compression technique
+- **HNSW** (Hierarchical Navigable Small World): Graph-based index for fast approximate nearest-neighbor search
+- **IVF** (Inverted File Index): Clustering-based — group similar vectors, search only nearby clusters
+- **LSH** (Locality Sensitive Hashing): Hash similar vectors into the same buckets for faster lookup
+- **Product Quantization**: Compression technique (store vectors in a smaller form to save memory)
 
 **Search Process**:
 1. Query vector submitted
 2. Index navigated (not exhaustive search)
-3. Approximate nearest neighbors found
+3. Approximate nearest neighbors found (close enough, not guaranteed perfect)
 4. Results ranked by similarity
-5. Metadata filtering applied
+5. Metadata filtering applied (e.g. only this customer’s docs, or only this product)
 6. Top-k results returned
 
 **Trade-offs**:

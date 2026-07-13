@@ -13,13 +13,13 @@ Running code without managing servers directly — platform scales functions/con
 Most APIs are idle; paying for always-on VMs wasted money and ops time.
 
 ### 3. What problem does it solve?
-Undifferentiated heavy lifting of patching, scaling, capacity planning for spiky AI traffic.
+Undifferentiated heavy lifting (routine ops work that isn’t your product’s unique value) of patching, scaling, capacity planning for spiky AI traffic.
 
 ### 4. How does it work internally?
-Upload function/container → events/HTTP trigger → platform provisions compute → runs → scales to zero (sometimes).
+Upload function/container → events/HTTP trigger → platform provisions compute → runs → scales to zero (shuts down when idle — sometimes).
 
 ### 5. Limitations
-Cold starts, max execution time, streaming/timeout pitfalls, local stateful assumptions break.
+Cold starts, max execution time, streaming/timeout pitfalls, local stateful assumptions break (serverless instances shouldn’t rely on files/memory surviving between calls).
 
 ### 6. When to use it?
 Chat APIs with variable load, webhooks, async jobs (with care for long LLM calls).
@@ -82,7 +82,7 @@ Files don’t belong in relational DBs as huge blobs for most apps.
 Durable, scalable binary storage with URLs and lifecycle policies.
 
 ### 4. How does it work internally?
-Buckets/containers → objects keyed by path → IAM/signed URLs → CDN optional.
+Buckets/containers → objects keyed by path → IAM/signed URLs (temporary links that grant access without making the file public) → CDN optional.
 
 ### 5. Limitations
 Not a filesystem; eventual listing semantics vary; you must design access control carefully.
@@ -192,7 +192,7 @@ Manual consoles drift and can’t be reviewed/reproduced.
 Repeatable environments and auditable infra changes.
 
 ### 4. How does it work internally?
-Declare desired state → tool plans diff → applies API calls to cloud → state file tracks resources.
+Declare desired state → tool plans diff → applies API calls to cloud → state file tracks resources (a record of what infra already exists).
 
 ### 5. Limitations
 Learning curve; state locking; dangerous applies; overkill for tiny prototypes.

@@ -29,7 +29,7 @@ Workflows needing tools and branching decisions; avoid for simple single-prompt 
 ## 2. Agent Architecture
 
 ### 1. What is it?
-The structural design: LLM brain, tool layer, memory/state store, orchestrator loop, policy/guardrails, and UI/API entrypoint.
+The structural design: LLM brain, tool layer, memory/state store, orchestrator loop (the controller that runs each step), policy/guardrails, and UI/API entrypoint.
 
 ### 2. Why was it created?
 Ad-hoc scripts didn’t scale; teams needed separable components for reliability.
@@ -38,7 +38,7 @@ Ad-hoc scripts didn’t scale; teams needed separable components for reliability
 Clear places to put auth, logging, retries, and human approvals.
 
 ### 4. How does it work internally?
-Orchestrator manages turns; LLM proposes actions; executor runs tools in sandbox; state persists; policies block dangerous calls.
+Orchestrator manages turns; LLM proposes actions; executor runs tools in sandbox (a restricted environment so tools can’t freely damage the system); state persists; policies block dangerous calls.
 
 ### 5. Limitations
 Over-architecting early; frameworks can hide failure modes.
@@ -85,7 +85,7 @@ Machine-readable actions with typed arguments.
 Same as Module 2 function calling, nested inside an agent loop across multiple turns.
 
 ### 5. Limitations
-Still needs server-side authz (“can this user refund?”), not only schema validity.
+Still needs server-side authz (authorization — “can this user refund?”), not only schema validity.
 
 ### 6. When to use it?
 Prefer provider function/tool calling over regex parsing in production agents.
@@ -192,7 +192,7 @@ Multi-step agents crash mid-flight; you must resume safely.
 Lost progress and duplicate side effects (double charges).
 
 ### 4. How does it work internally?
-Persist state machine / event log; idempotent tool execution keys; explicit statuses (`planning`, `awaiting_user`, `done`).
+Persist state machine / event log; idempotent tool execution keys (safe to retry: doing the same action twice has the same effect as once — e.g. don’t charge twice); explicit statuses (`planning`, `awaiting_user`, `done`).
 
 ### 5. Limitations
 Complex; easy to desync UI and backend state.
@@ -236,7 +236,7 @@ One prompt/persona struggles at everything; specialization can improve quality.
 Separation of concerns for complex projects.
 
 ### 4. How does it work internally?
-Orchestrator routes tasks; agents share a blackboard/message bus; merge results; resolve conflicts.
+Orchestrator routes tasks; agents share a blackboard/message bus (a shared place where agents post and read updates); merge results; resolve conflicts.
 
 ### 5. Limitations
 Coordination overhead, higher cost, harder debugging, emergent failure modes.

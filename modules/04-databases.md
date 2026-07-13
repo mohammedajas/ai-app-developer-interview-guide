@@ -16,7 +16,7 @@ Needed a declarative way to work with structured business data with strong consi
 Ad-hoc file storage doesn’t handle concurrency, integrity, or complex queries well.
 
 ### 4. How does it work internally?
-You declare tables/relations; the engine plans queries (indexes, joins) and executes transactions with ACID properties (in classic RDBMS).
+You declare tables/relations; the engine plans queries (indexes, joins) and executes transactions with ACID properties (Atomic, Consistent, Isolated, Durable — either the whole change sticks or none of it does) in classic RDBMS (relational databases).
 
 ### 5. Limitations
 Awkward for unstructured blobs and pure vector search (extensions help); schema migrations take discipline.
@@ -29,7 +29,7 @@ Users, subscriptions, chat threads, message metadata, permissions — the system
 ## 2. PostgreSQL
 
 ### 1. What is it?
-A powerful open-source relational database widely used in production, with rich SQL, JSON support, and extensions like `pgvector`.
+A powerful open-source relational database widely used in production, with rich SQL, JSON support, and extensions like `pgvector` (stores embedding vectors inside Postgres for similarity search).
 
 ### 2. Why was it created?
 To be a reliable, standards-oriented RDBMS for serious applications.
@@ -38,7 +38,7 @@ To be a reliable, standards-oriented RDBMS for serious applications.
 Need one battle-tested DB for transactional app data (and often vectors too).
 
 ### 4. How does it work internally?
-Client connects → SQL → planner/executor → MVCC storage. Extensions add types/indexes (vectors, full text).
+Client connects → SQL → planner/executor → MVCC storage (Multi-Version Concurrency Control — readers don’t block writers by seeing a snapshot of rows). Extensions add types/indexes (vectors, full text).
 
 ### 5. Limitations
 You operate it (or pay a host); very large pure-vector workloads may prefer specialized vector DBs; tuning matters at scale.
@@ -82,7 +82,7 @@ Full table scans don’t scale as data grows.
 Slow `WHERE user_id = ?` or `ORDER BY created_at` on large tables.
 
 ### 4. How does it work internally?
-Index stores ordered keys → row pointers. Query planner may use index scans. Vector indexes (HNSW) are different structures for ANN.
+Index stores ordered keys → row pointers. Query planner may use index scans. Vector indexes (HNSW — a graph index for fast approximate nearest-neighbor search) are different structures for ANN (Approximate Nearest Neighbor).
 
 ### 5. Limitations
 Too many indexes slow writes; wrong indexes don’t help; must match query patterns.
@@ -104,7 +104,7 @@ Disk-backed DBs are too slow for extremely hot, simple data access patterns.
 Millisecond reads for repeated data; coordination primitives for distributed apps.
 
 ### 4. How does it work internally?
-Key-value structures (strings, hashes, lists, sorted sets) in memory; optional persistence/replication; TTL for expiry.
+Key-value structures (strings, hashes, lists, sorted sets) in memory; optional persistence/replication; TTL (Time To Live — auto-delete after N seconds) for expiry.
 
 ### 5. Limitations
 Memory cost; data loss risk if used as sole source of truth without persistence strategy; not a replacement for Postgres.
@@ -129,7 +129,7 @@ Identical prompts hitting a paid LLM repeatedly; hot DB reads.
 Key = hash(prompt, model, params) → lookup → on miss compute/store with TTL. Layers: client, CDN, Redis, HTTP cache headers.
 
 ### 5. Limitations
-Stale data; cache stampedes; privacy (don’t cache personalized sensitive answers broadly); invalidation is hard.
+Stale data; cache stampedes (many requests miss at once and all recompute the same expensive thing); privacy (don’t cache personalized sensitive answers broadly); invalidation is hard.
 
 ### 6. When to use it?
 FAQ-like prompts, embedding of unchanged docs, repeated tool results, config flags.
@@ -148,7 +148,7 @@ RAG and semantic search needed scalable ANN beyond naive cosine loops.
 “Top-k similar chunks” at low latency over millions of vectors.
 
 ### 4. How does it work internally?
-Upsert vectors → build ANN index → query by vector + metadata filter → return IDs/scores/payloads.
+Upsert vectors (insert or update) → build ANN index → query by vector + metadata filter → return IDs/scores/payloads (the stored chunk text/metadata).
 
 ### 5. Limitations
 Ops overhead; approximate results; vendor differences; still need object storage/SQL for source docs.
@@ -170,7 +170,7 @@ Teams wanted vector search without operating HNSW clusters themselves.
 Fast path to scalable similarity search with cloud APIs.
 
 ### 4. How does it work internally?
-Create index → upsert vectors with metadata → query → manage namespaces for multi-tenancy patterns.
+Create index → upsert vectors with metadata → query → manage namespaces for multi-tenancy patterns (keeping each customer’s data logically separated).
 
 ### 5. Limitations
 Cost; less flexible than self-hosted for exotic needs; data residency considerations.
@@ -192,7 +192,7 @@ Many apps already on Supabase wanted RAG without a second vendor.
 Unify relational data, auth, and embeddings in one Postgres-backed stack.
 
 ### 4. How does it work internally?
-Store embeddings in a column → create vector index → similarity query in SQL / RPC; combine with Row Level Security.
+Store embeddings in a column → create vector index → similarity query in SQL / RPC; combine with Row Level Security (RLS — database rules that restrict which rows each user can see).
 
 ### 5. Limitations
 At very large scale, dedicated vector DBs may outperform; you must understand Postgres tuning.
@@ -211,7 +211,7 @@ Open-source vector database with rich modeling, hybrid search, and optional modu
 To provide a flexible, developer-friendly vector search engine beyond a pure black-box SaaS.
 
 ### 3. What problem does it solve?
-Need hybrid (BM25 + vector) search and schema’d objects with vectors attached.
+Need hybrid (BM25 — keyword relevance scoring — + vector) search and schema’d objects with vectors attached.
 
 ### 4. How does it work internally?
 Objects/classes with properties → vector index → query GraphQL/REST with filters and hybrid fusion.

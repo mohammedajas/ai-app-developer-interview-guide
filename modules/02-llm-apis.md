@@ -13,7 +13,7 @@ HTTP APIs (and SDKs) to call OpenAI models for chat, embeddings, images, audio, 
 To productize GPT models so developers could build apps without hosting GPUs or training models.
 
 ### 3. What problem does it solve?
-Running foundation models yourself is expensive and operationally hard. The API is a managed inference service.
+Running foundation models yourself is expensive and operationally hard. The API is a managed inference service (you send input; they run the model and return output).
 
 ### 4. How does it work internally?
 Your backend sends JSON (model, messages, params) over HTTPS → OpenAI runs inference → returns completion (or a stream of events). Usage is metered by tokens/images/minutes.
@@ -44,7 +44,7 @@ Similar pattern: messages + system prompt + tools → HTTPS → streamed or full
 Different APIs/params than OpenAI; ecosystem tooling may lag; still subject to hallucinations and rate limits.
 
 ### 6. When to use it?
-Long-document analysis, coding agents, apps that prefer Claude’s style/safety profile, or failover from another vendor.
+Long-document analysis, coding agents, apps that prefer Claude’s style/safety profile, or failover (automatically switch to another provider when one fails) from another vendor.
 
 ---
 
@@ -57,13 +57,13 @@ Google’s generative API for Gemini models, often strong multimodal (text + ima
 Google productized Gemini for developers across Google AI Studio / Vertex AI for apps and enterprise.
 
 ### 3. What problem does it solve?
-Need multimodal generation/understanding and/or GCP-native deployment, IAM, and data controls.
+Need multimodal generation/understanding and/or GCP-native deployment, IAM (Identity and Access Management — who can access which cloud resources), and data controls.
 
 ### 4. How does it work internally?
 Send contents (parts: text/file/inline data) to generateContent (or stream). Vertex adds enterprise networking, keys, and monitoring.
 
 ### 5. Limitations
-API surface differs (AI Studio vs Vertex); regional availability; multimodal payloads can be large/expensive.
+API surface differs (AI Studio vs Vertex); regional availability; multimodal payloads (the data you send in the request body) can be large/expensive.
 
 ### 6. When to use it?
 Apps already on GCP, multimodal pipelines, or competitive bake-offs against OpenAI/Anthropic.
@@ -85,7 +85,7 @@ Managing conversation state as structured turns instead of one giant raw string 
 Client sends `messages: [{role, content}, ...]` plus model/params → model continues as assistant → returns message (and optionally tool calls).
 
 ### 5. Limitations
-You must manage history growth (truncate/summarize). Stateless APIs don’t remember past calls unless you resend history.
+You must manage history growth (truncate/summarize). Stateless APIs (each call stands alone — no built-in memory of past calls) don’t remember past calls unless you resend history.
 
 ### 6. When to use it?
 Almost every chatbot, copilot, and agent turn.
@@ -104,7 +104,7 @@ Full responses feel slow. Streaming improves perceived latency in chat UIs.
 Users staring at a spinner for 10–30 seconds abandon the product.
 
 ### 4. How does it work internally?
-Server sends chunked HTTP / SSE events as tokens are generated; client appends to the UI. Connection stays open until done or cancelled.
+Server sends chunked HTTP / SSE events (Server-Sent Events — a one-way stream of updates from server to client) as tokens are generated; client appends to the UI. Connection stays open until done or cancelled.
 
 ### 5. Limitations
 Harder error handling mid-stream; clients must assemble partial JSON for tool calls; proxies can buffer and kill the UX.
@@ -126,7 +126,7 @@ LLMs needed a reliable bridge to calendars, DBs, CRMs, and calculators without b
 “Book a flight” requires real APIs. Function calling makes tool use machine-readable.
 
 ### 4. How does it work internally?
-You declare tool schemas → model may respond with `tool_call` → your backend executes → you send tool results back as messages → model continues.
+You declare tool schemas (a description of allowed names and argument shapes) → model may respond with `tool_call` → your backend executes → you send tool results back as messages → model continues.
 
 ### 5. Limitations
 Models can call wrong tools or invent args; you must validate schemas and authorize actions; extra round-trips add latency.
@@ -148,7 +148,7 @@ Apps need deterministic parsing. Free-form prose breaks downstream code.
 Fragile “please return JSON” prompting that still wraps markdown fences or drops commas.
 
 ### 4. How does it work internally?
-Provider constrains decoding to a grammar/schema, or strongly biases toward JSON object output. Your app `JSON.parse`s safely.
+Provider constrains decoding to a grammar/schema (rules for what characters/fields are allowed), or strongly biases toward JSON object output. Your app `JSON.parse`s safely.
 
 ### 5. Limitations
 Schemas can be limited; overly complex schemas fail; still verify business rules (JSON valid ≠ correct).
@@ -167,7 +167,7 @@ Multimodal chat where you send images (URLs or base64) plus text; the model desc
 Many tasks are visual: receipts, UI screenshots, diagrams, ID documents (with care).
 
 ### 3. What problem does it solve?
-Separate OCR + rules pipelines are brittle. Vision LLMs handle varied layouts with language instructions.
+Separate OCR (Optical Character Recognition — reading text from images) + rules pipelines are brittle. Vision LLMs handle varied layouts with language instructions.
 
 ### 4. How does it work internally?
 Image is encoded/processed into the model’s multimodal context with your prompt; answer is text (or tool calls).
@@ -192,7 +192,7 @@ Demand for on-demand creative assets without designers for every variant.
 Stock photos and manual design don’t scale for personalized/marketing variants.
 
 ### 4. How does it work internally?
-Diffusion/transformer image models sample pixels guided by a text embedding of the prompt; API returns image bytes/URLs.
+Diffusion/transformer image models sample pixels guided by a text embedding of the prompt (diffusion = start from noise and gradually turn it into an image); API returns image bytes/URLs.
 
 ### 5. Limitations
 Brand inconsistency, policy blocks, copyright concerns, unpredictable layouts/text rendering.
@@ -217,7 +217,7 @@ Manual transcription doesn’t scale; robotic legacy TTS sounded bad for consume
 STT models map waveforms to tokens/text; TTS maps text to audio waveforms/vocoders. You upload/stream audio or receive audio bytes.
 
 ### 5. Limitations
-Accents/noise errors; PII in recordings; latency for realtime voice; storage/compliance costs.
+Accents/noise errors; PII (Personally Identifiable Information — data that can identify a person) in recordings; latency for realtime voice; storage/compliance costs.
 
 ### 6. When to use it?
 Voice notes → tasks, call center assist, read-aloud accessibility, hands-free mobile assistants.
@@ -249,7 +249,7 @@ Pre-flight checks, RAG packing, history summarization triggers, cost dashboards.
 ## 12. Rate Limiting
 
 ### 1. What is it?
-Provider (and your own) caps on requests per minute (RPM), tokens per minute (TPM), etc.
+Provider (and your own) caps on requests per minute (RPM), tokens per minute (TPM — how many tokens you may send/receive per minute), etc.
 
 ### 2. Why was it created?
 Protect shared inference capacity and prevent runaway spend/abuse.
@@ -258,13 +258,13 @@ Protect shared inference capacity and prevent runaway spend/abuse.
 One noisy client shouldn’t take down the service for everyone.
 
 ### 4. How does it work internally?
-API returns 429 with retry hints; you backoff, queue, or shed load. You should also rate-limit per user in your app.
+API returns 429 with retry hints; you backoff (wait longer between retries), queue, or shed load (reject some traffic on purpose). You should also rate-limit per user in your app.
 
 ### 5. Limitations
-Bursty traffic still fails; quotas vary by tier; naive retries amplify outages (retry storms).
+Bursty traffic still fails; quotas vary by tier; naive retries amplify outages (retry storms — everyone retries at once and makes the outage worse).
 
 ### 6. When to use it?
-Always design for it in production: queues, caching, exponential backoff, user-level budgets.
+Always design for it in production: queues, caching, exponential backoff (wait 1s, then 2s, then 4s…), user-level budgets.
 
 ---
 
@@ -302,7 +302,7 @@ LLM features can be 10–100× more expensive than classic API calls if unconstr
 Margins die when every keystroke hits a frontier model with a huge system prompt.
 
 ### 4. How does it work internally?
-Tactics: prompt compression, RAG instead of stuffing entire corpora, cache identical requests, cascade (cheap model → expensive if needed), lower max tokens, reuse embeddings.
+Tactics: prompt compression, RAG instead of stuffing entire corpora, cache identical requests, cascade (try a cheap model first, escalate to an expensive one only if needed), lower max tokens, reuse embeddings.
 
 ### 5. Limitations
 Over-optimizing hurts quality; caching stale answers; cascades add complexity.

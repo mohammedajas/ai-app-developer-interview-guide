@@ -29,13 +29,13 @@ Any consumer chat experience on iOS/Android.
 ## 2. Server-Sent Events (SSE)
 
 ### 1. What is it?
-A simple HTTP one-way stream where the server pushes `text/event-stream` events to the client.
+A simple HTTP one-way stream where the server pushes `text/event-stream` events (the MIME type for SSE — Server-Sent Events) to the client.
 
 ### 2. Why was it created?
 Needed lighter-than-WebSocket server→client push over plain HTTP for updates and tokens.
 
 ### 3. What problem does it solve?
-Streaming tokens without a full duplex protocol.
+Streaming tokens without a full duplex protocol (duplex = both sides can talk at once).
 
 ### 4. How does it work internally?
 Client opens GET/POST; server writes `data: {...}\n\n` chunks; client event parser fires callbacks until `[DONE]`.
@@ -54,7 +54,7 @@ LLM token streaming from your backend to the app — common production choice. (
 Persistent bidirectional TCP-based channel between client and server after HTTP upgrade.
 
 ### 2. Why was it created?
-Chat/games needed low-latency duplex messaging beyond request/response.
+Chat/games needed low-latency duplex messaging (two-way, continuous) beyond request/response.
 
 ### 3. What problem does it solve?
 Client events (cancel, typing, tool confirmations) interleaved with server token streams.
@@ -63,7 +63,7 @@ Client events (cancel, typing, tool confirmations) interleaved with server token
 Handshake → framed messages both ways → app-level protocol for chat events.
 
 ### 5. Limitations
-Harder infra (sticky sessions, scaling); overkill if you only need server→client tokens.
+Harder infra (sticky sessions — keep a user pinned to one server — and scaling); overkill if you only need server→client tokens.
 
 ### 6. When to use it?
 Realtime collaboration, voice agents, or when client must push often during a session.
@@ -85,7 +85,7 @@ Laggy taps on send, reactions, title renames, etc.
 Insert local user message immediately → fire network → on failure mark error/rollback; correlate with server IDs.
 
 ### 5. Limitations
-Complex conflict resolution; double messages if retries aren’t idempotent.
+Complex conflict resolution; double messages if retries aren’t idempotent (safe to retry: doing it twice has the same effect as once).
 
 ### 6. When to use it?
 Sending chat messages, edits, and non-destructive toggles — carefully for payments/side effects.
@@ -126,7 +126,7 @@ Users leave apps; OS still allows controlled background execution.
 Finishing audio upload/transcription or syncing embeddings without staying on-screen.
 
 ### 4. How does it work internally?
-Background URLSession, BGTaskScheduler, WorkManager — respect OS budgets; don’t expect unbounded LLM streams in background.
+Background URLSession, BGTaskScheduler, WorkManager — respect OS budgets; don’t expect unbounded LLM streams in background (OS may kill long work when the app isn’t open).
 
 ### 5. Limitations
 OS kills aggressively; energy/privacy rules; not for infinite agent loops.
@@ -139,7 +139,7 @@ Upload-and-process pipelines, not primary token streaming UX (keep streaming for
 ## 7. Core ML
 
 ### 1. What is it?
-Apple’s on-device ML framework to run optimized models on Apple silicon (CPU/GPU/Neural Engine).
+Apple’s on-device ML framework to run optimized models on Apple silicon (CPU/GPU/Neural Engine — Apple’s chip block specialized for ML math).
 
 ### 2. Why was it created?
 Enable private, offline, low-latency inference on iPhones/Macs without round-tripping to servers.
@@ -167,7 +167,7 @@ Reducing model weight precision (e.g. FP16, INT8, 4-bit) to shrink size and spee
 Mobile storage/RAM can’t hold full-precision giant models.
 
 ### 3. What problem does it solve?
-Fitting models on device and accelerating Neural Engine/GPU paths.
+Fitting models on device and accelerating Neural Engine/GPU paths (hardware that runs ML faster and with less battery drain).
 
 ### 4. How does it work internally?
 Post-training or quantization-aware training maps weights to fewer bits; runtime dequantizes or uses integer kernels.

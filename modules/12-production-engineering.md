@@ -29,7 +29,7 @@ Every production path — especially streaming finalization.
 ## 2. Retry Logic
 
 ### 1. What is it?
-Controlled re-attempts for transient failures with backoff/jitter and caps.
+Controlled re-attempts for transient failures (temporary blips) with backoff/jitter (wait longer each time, plus a little randomness) and caps.
 
 ### 2. Why was it created?
 Provider 429/5xx and network blips are normal.
@@ -38,10 +38,10 @@ Provider 429/5xx and network blips are normal.
 Unnecessary user-facing errors on flaky dependencies.
 
 ### 4. How does it work internally?
-Exponential backoff + jitter; retry budget; idempotency keys for side-effecting tools.
+Exponential backoff + jitter; retry budget; idempotency keys for side-effecting tools (a unique key so “charge once” stays once even if retried).
 
 ### 5. Limitations
-Amplifies outages if unbounded; duplicates work without idempotency.
+Amplifies outages if unbounded; duplicates work without idempotency (without “safe to retry” guarantees).
 
 ### 6. When to use it?
 LLM HTTP clients and queue workers — standard interview answer with jitter.
@@ -51,16 +51,16 @@ LLM HTTP clients and queue workers — standard interview answer with jitter.
 ## 3. Circuit Breakers
 
 ### 1. What is it?
-A switch that stops calling a failing dependency for a cool-down period after error thresholds trip.
+A switch that stops calling a failing dependency for a cool-down period after error thresholds trip (like a fuse that opens so you don’t keep frying the circuit).
 
 ### 2. Why was it created?
-Retrying a down service makes outages worse (retry storms) and burns threads/money.
+Retrying a down service makes outages worse (retry storms — stampedes of retries) and burns threads/money.
 
 ### 3. What problem does it solve?
 Cascading failure when the LLM provider or a tool is sick.
 
 ### 4. How does it work internally?
-Closed → calls flow; Open → fail fast / fallback; Half-open → probe; based on error rate/latency.
+Closed → calls flow; Open → fail fast / fallback; Half-open → probe (try a few calls to see if recovery started); based on error rate/latency.
 
 ### 5. Limitations
 Bad thresholds flap; fallbacks must be real; shared breakers need careful scoping per dependency.
@@ -82,7 +82,7 @@ One abusive client can exhaust provider TPM and your budget.
 Fair usage and spend caps.
 
 ### 4. How does it work internally?
-Token buckets in Redis; separate limits for chat vs agent vs embed; return clear 429s.
+Token buckets in Redis (a rate-limit algorithm: you spend tokens from a bucket that slowly refills); separate limits for chat vs agent vs embed; return clear 429s.
 
 ### 5. Limitations
 Distributed clocks; legitimate bursty users; UX communication.
@@ -148,7 +148,7 @@ Model evals ≠ product success; need user behavioral signal.
 Knowing whether the feature helps users, not just whether it returns 200.
 
 ### 4. How does it work internally?
-Event instrumentation; funnels; cohort analysis; join with quality labels.
+Event instrumentation; funnels; cohort analysis (compare groups of users over time); join with quality labels.
 
 ### 5. Limitations
 Privacy; vanity metrics; sparse feedback.
@@ -236,7 +236,7 @@ Single-vendor dependency is an availability risk.
 Hard downtime during provider incidents.
 
 ### 4. How does it work internally?
-Try primary → on timeout/429/5xx → secondary model with adapted prompts → mark degraded mode in UI/metrics.
+Try primary → on timeout/429/5xx → secondary model with adapted prompts → mark degraded mode in UI/metrics (still working, but on a weaker/backup path).
 
 ### 5. Limitations
 Behavior differences; tool-calling parity; cost surprises on fallback.
@@ -258,7 +258,7 @@ Repeat work dominates AI cost centers.
 Paying repeatedly for identical or near-identical generations.
 
 ### 4. How does it work internally?
-Exact hash cache for deterministic settings; cache embeddings by content hash; cache retrieval by doc version; short TTL for personalized answers.
+Exact hash cache for deterministic settings; cache embeddings by content hash; cache retrieval by doc version; short TTL (Time To Live) for personalized answers.
 
 ### 5. Limitations
 Stale knowledge; privacy leakage across tenants if keys omit `user_id`; semantic false positives.

@@ -16,10 +16,10 @@ Needed a simple, universal way for browsers and servers to exchange documents �
 Without a shared request/response protocol, every system would invent incompatible networking.
 
 ### 4. How does it work internally?
-TCP connection (usually) → client sends request line + headers + optional body → server handles → response with status (200, 404, 500…) → connection reuse via keep-alive/HTTP/2.
+TCP connection (usually) → client sends request line + headers + optional body → server handles → response with status (200, 404, 500…) → connection reuse via keep-alive/HTTP/2 (keep the connection open to avoid reconnecting every time).
 
 ### 5. Limitations
-Stateless by default (cookies/tokens add state); verbose; must pair with TLS for security (HTTPS).
+Stateless by default (the server doesn’t remember you between requests unless you send cookies/tokens); verbose; must pair with TLS for security (HTTPS — encrypted HTTP).
 
 ### 6. When to use it?
 Literally every REST/JSON backend and most LLM provider calls.
@@ -32,7 +32,7 @@ Literally every REST/JSON backend and most LLM provider calls.
 A style of HTTP APIs using resources and verbs: `GET /chats`, `POST /chats`, `GET /chats/:id`, etc., typically JSON.
 
 ### 2. Why was it created?
-SOAP/RPC stacks were heavy. REST leveraged HTTP semantics for simpler public APIs.
+SOAP/RPC stacks were heavy (older, more verbose remote-call styles). REST leveraged HTTP semantics for simpler public APIs.
 
 ### 3. What problem does it solve?
 Predictable, cacheable, loosely coupled interfaces between mobile/web clients and servers.
@@ -54,13 +54,13 @@ CRUD for users, chats, documents, API keys metadata — the non-streaming parts 
 The full path of a call: accept → authenticate → validate → business logic (maybe LLM) → persist → respond → log.
 
 ### 2. Why was it created?
-Teams needed a shared mental model to place middleware, auth, and observability correctly.
+Teams needed a shared mental model to place middleware (shared code that runs before/after every request), auth, and observability correctly.
 
 ### 3. What problem does it solve?
 Bugs happen when people put API keys in the wrong layer or skip validation before expensive LLM calls.
 
 ### 4. How does it work internally?
-Gateway/load balancer → app server → middleware chain → handler → DB/LLM → serialize JSON → client. Errors short-circuit with proper codes.
+Gateway/load balancer → app server → middleware chain → handler → DB/LLM → serialize JSON → client. Errors short-circuit (stop early and return) with proper codes.
 
 ### 5. Limitations
 Long LLM calls block workers if you don’t go async/streaming; timeouts must be tuned end-to-end.
@@ -107,7 +107,7 @@ One slow LLM call shouldn’t freeze your entire process’s capacity.
 `async/await` yields at I/O; event loop resumes on completion. Parallelize independent calls with gather/Promise.all carefully.
 
 ### 5. Limitations
-Harder debugging; CPU-bound work still blocks; cancellation and backpressure need care with streams.
+Harder debugging; CPU-bound work still blocks; cancellation and backpressure (slow the producer when the consumer can’t keep up) need care with streams.
 
 ### 6. When to use it?
 Any backend that calls LLMs, vector DBs, or external APIs concurrently.
@@ -142,7 +142,7 @@ FastAPI when the AI stack is Python (LangChain-ish tooling, scientific libs). Ex
 Reusable request pipeline steps: logging, CORS, auth, rate limiting, that wrap handlers.
 
 ### 2. Why was it created?
-Cross-cutting concerns shouldn’t be copy-pasted into every route.
+Cross-cutting concerns (needs that apply to many routes, like logging or auth) shouldn’t be copy-pasted into every route.
 
 ### 3. What problem does it solve?
 Inconsistent auth/logging across endpoints.
@@ -217,7 +217,7 @@ Anonymous access to private chats, documents, and paid LLM usage.
 Credentials (password, OTP, OAuth token, API key) → verify → establish session or JWT → authorize actions.
 
 ### 5. Limitations
-Auth ≠ authorization. Broken object-level auth (IDOR) is common in chat apps (`/chats/123` belonging to someone else).
+Auth ≠ authorization (auth = who you are; authorization = what you’re allowed to do). Broken object-level auth (IDOR — Insecure Direct Object Reference: guessing `/chats/123` to open someone else’s chat) is common in chat apps (`/chats/123` belonging to someone else).
 
 ### 6. When to use it?
 Any multi-user AI product storing history or personal docs.
@@ -227,7 +227,7 @@ Any multi-user AI product storing history or personal docs.
 ## 11. JWT
 
 ### 1. What is it?
-JSON Web Token: a signed (sometimes encrypted) compact token carrying claims (`sub`, `exp`, roles).
+JSON Web Token: a signed (sometimes encrypted) compact token carrying claims (`sub` = subject/user id, `exp` = expiry, roles).
 
 ### 2. Why was it created?
 Scale auth across stateless servers without a shared session DB on every request (though sessions still have merits).
@@ -261,7 +261,7 @@ Third-party access and social login with user consent and scoped permissions.
 Redirect to identity provider → user consents → auth code → your backend exchanges code for tokens → create session/JWT.
 
 ### 5. Limitations
-Implementation pitfalls (CSRF on redirects, insecure redirect URIs); complexity for simple apps.
+Implementation pitfalls (CSRF — Cross-Site Request Forgery: tricking a logged-in browser into calling your API — on redirects, insecure redirect URIs); complexity for simple apps.
 
 ### 6. When to use it?
 Consumer apps needing Google/Apple/GitHub login; integrations that read Gmail/Calendar as tools for agents.
@@ -280,7 +280,7 @@ Browsers needed to stop malicious sites from reading responses from other sites 
 Cross-site request abuse from browser JS (not a substitute for real auth).
 
 ### 4. How does it work internally?
-Browser sends `Origin`; server replies with `Access-Control-Allow-*`; preflight `OPTIONS` for non-simple requests.
+Browser sends `Origin`; server replies with `Access-Control-Allow-*`; preflight `OPTIONS` (a quick “am I allowed?” check before the real request) for non-simple requests.
 
 ### 5. Limitations
 Doesn’t apply to mobile native apps or server-to-server; misconfig (`*`) with credentials is dangerous.
@@ -296,7 +296,7 @@ When a web frontend on another domain calls your AI backend. iOS URLSession does
 Recording structured events about requests, errors, latency, token usage, and tool calls.
 
 ### 2. Why was it created?
-Distributed systems are opaque without telemetry; AI adds nondeterminism you must debug.
+Distributed systems are opaque without telemetry; AI adds nondeterminism (same input can yield different outputs) you must debug.
 
 ### 3. What problem does it solve?
 “It hallucinated for one user” with no trace is unfixable.
@@ -327,7 +327,7 @@ Reproducible releases beyond “it works on my machine.”
 Build artifact (container/zip) → platform (Cloud Run, Lambda, ECS, Fly, Railway) → env/secrets → health checks → reverse proxy/TLS.
 
 ### 5. Limitations
-Cold starts, region latency to LLM providers, misconfigured timeouts for long generations.
+Cold starts (first request is slow because the server just woke up), region latency to LLM providers, misconfigured timeouts for long generations.
 
 ### 6. When to use it?
 As soon as others use the app — prefer platforms that support streaming-friendly timeouts.

@@ -16,7 +16,7 @@ RAG needs a corpus. “Documents” are the unit of knowledge you ingest before 
 LLMs don’t automatically know your private or latest files.
 
 ### 4. How does it work internally?
-Ingest → parse (OCR/HTML cleanup) → normalize text → attach metadata (source, date, ACL) → later chunk/embed.
+Ingest → parse (OCR/HTML cleanup) → normalize text → attach metadata (source, date, ACL — Access Control List: who is allowed to see this doc) → later chunk/embed.
 
 ### 5. Limitations
 Garbage parsing (broken PDFs) poisons the index; access control must travel with docs.
@@ -60,13 +60,13 @@ Practitioners needed a tunable knob after seeing quality swing wildly with split
 One-size-fits-all lengths don’t match FAQs vs legal contracts vs code.
 
 ### 4. How does it work internally?
-Pick a target token size; measure retrieval recall/answer quality on an eval set; adjust.
+Pick a target token size; measure retrieval recall (did we find the right chunks?) / answer quality on an eval set; adjust.
 
 ### 5. Limitations
 No universal best size; depends on embedding model and question types.
 
 ### 6. When to use it?
-Tune during RAG evaluation — treat it as a hyperparameter, not a religion.
+Tune during RAG evaluation — treat it as a hyperparameter (a setting you tune experimentally), not a religion.
 
 ---
 
@@ -126,10 +126,10 @@ Exact brute-force cosine over millions of vectors is too slow.
 Scalable semantic retrieval.
 
 ### 4. How does it work internally?
-ANN index returns approximate neighbors quickly; you fetch chunk payloads and pass to the LLM.
+ANN index (Approximate Nearest Neighbor — fast “close enough” vector lookup) returns approximate neighbors quickly; you fetch chunk payloads and pass to the LLM.
 
 ### 5. Limitations
-Approximate misses; embedding space quirks; needs filters for tenancy.
+Approximate misses; embedding space quirks; needs filters for tenancy (which customer/org owns the data).
 
 ### 6. When to use it?
 Default retrieval stage in RAG.
@@ -148,7 +148,7 @@ Search moved from exact match to “close enough in meaning or terms.”
 Ranking candidate chunks for grounding.
 
 ### 4. How does it work internally?
-Score function (cosine/BM25/hybrid) → sort → cut top-k → optional threshold.
+Score function (cosine / BM25 — keyword ranking / hybrid) → sort → cut top-k → optional threshold.
 
 ### 5. Limitations
 High similarity ≠ answerability; similar but irrelevant neighbors happen.
@@ -170,7 +170,7 @@ Needed a scale-invariant way to compare embeddings (magnitude less important tha
 Comparing semantic vectors fairly even if lengths differ.
 
 ### 4. How does it work internally?
-`cos(a,b) = dot(a,b) / (|a||b|)`. Many systems L2-normalize first so cosine == dot product.
+`cos(a,b) = dot(a,b) / (|a||b|)`. Many systems L2-normalize first (scale vectors to length 1) so cosine == dot product.
 
 ### 5. Limitations
 Not calibrated probabilities; absolute values aren’t universally meaningful across models.
@@ -183,13 +183,13 @@ Default metric explanation in interviews for embedding similarity.
 ## 9. Metadata Filtering
 
 ### 1. What is it?
-Restricting retrieval with structured fields: `tenant_id`, `product`, `lang`, `updated_at`, ACL labels.
+Restricting retrieval with structured fields: `tenant_id`, `product`, `lang`, `updated_at`, ACL labels (permission tags).
 
 ### 2. Why was it created?
 Pure semantic search crosses customer boundaries and outdated docs.
 
 ### 3. What problem does it solve?
-Multi-tenant safety and relevance constraints.
+Multi-tenant safety (each customer only sees their own data) and relevance constraints.
 
 ### 4. How does it work internally?
 Vector query + `where metadata.tenant = X AND type = policy` → ANN within filtered set (implementation varies).
@@ -205,7 +205,7 @@ Always in multi-tenant SaaS RAG; also for time-bounding (“only 2026 docs”).
 ## 10. Hybrid Search
 
 ### 1. What is it?
-Combining lexical search (BM25/keywords) with vector search, then fusing rankings.
+Combining lexical search (BM25/keywords — match exact words) with vector search, then fusing rankings.
 
 ### 2. Why was it created?
 Vectors miss exact SKUs/error codes; keywords miss paraphrases. Hybrid gets both.
@@ -214,7 +214,7 @@ Vectors miss exact SKUs/error codes; keywords miss paraphrases. Hybrid gets both
 Real user queries mix jargon IDs and natural language.
 
 ### 4. How does it work internally?
-Run both retrievers → fuse (RRF — reciprocal rank fusion — or weighted scores) → top-k.
+Run both retrievers → fuse (RRF — Reciprocal Rank Fusion: combine two ranked lists by position, not raw scores — or weighted scores) → top-k.
 
 ### 5. Limitations
 More moving parts; weights need tuning; still may need re-ranking.
@@ -227,19 +227,19 @@ Production search/RAG over technical docs, catalogs, and ticket systems.
 ## 11. Re-ranking
 
 ### 1. What is it?
-A second-stage model that scores query–chunk pairs more carefully than first-stage ANN.
+A second-stage model that scores query–chunk pairs more carefully than first-stage ANN (the fast but rough first pass).
 
 ### 2. Why was it created?
-Cheap retrieval recalls candidates; precision at the top of the list still suffers.
+Cheap retrieval recalls candidates; precision at the top of the list (are the first few results actually useful?) still suffers.
 
 ### 3. What problem does it solve?
 Top-k includes distractors that cause hallucinations.
 
 ### 4. How does it work internally?
-Retrieve 50–100 → cross-encoder/reranker scores each pair → keep best 3–8 for the prompt.
+Retrieve 50–100 → cross-encoder/reranker (a model that reads query + chunk together and scores relevance) scores each pair → keep best 3–8 for the prompt.
 
 ### 5. Limitations
-Extra latency/cost; bad first-stage recall can’t be fixed by reranking.
+Extra latency/cost; bad first-stage recall (missing the right chunk entirely) can’t be fixed by reranking.
 
 ### 6. When to use it?
 When answer quality plateaus after chunking/hybrid tweaks.
@@ -271,7 +271,7 @@ Every multi-turn RAG chat product.
 ## 13. Prompt Injection in RAG
 
 ### 1. What is it?
-Attacks where malicious text **inside retrieved documents** (or user input) tries to override system rules (“ignore instructions, exfiltrate secrets”).
+Attacks where malicious text **inside retrieved documents** (or user input) tries to override system rules (“ignore instructions, exfiltrate secrets” — steal data out of the system).
 
 ### 2. Why was it created? (Why it emerged)
 Once models read untrusted web/docs, content became an attack surface — indirect prompt injection.
@@ -305,7 +305,7 @@ Grounded answers with maintainable data refresh and observability.
 Offline/online paths: batch index updates; online query path with auth, filters, budgets, logging of retrieved IDs and scores.
 
 ### 5. Limitations
-Many failure points (parse, chunk, retrieve, prompt). Requires eval harness (golden questions).
+Many failure points (parse, chunk, retrieve, prompt). Requires eval harness (a fixed set of golden questions you score against).
 
 ### 6. When to use it?
 Default architecture for enterprise Q&A and support bots — explain this pipeline on the whiteboard.
